@@ -1,0 +1,2 @@
+cd "C:\Users\ARYAN\Downloads\yatch-booking"
+powershell -ExecutionPolicy Bypass -File .\preview.ps1 --host
