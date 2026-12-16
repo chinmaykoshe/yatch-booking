@@ -28,9 +28,15 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 76px;
   font-size: 16px;
   overflow-x: clip;
   background: #042532;
+}
+
+::selection {
+  background: var(--gold-400);
+  color: var(--navy-950);
 }
 
 body {
@@ -282,12 +288,18 @@ button, input, select {
   border-radius: var(--radius-sharp);
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.06);
-  display: flex;
+  display: none;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 4px;
   cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.nav-hamburger:hover {
+  border-color: var(--gold-400);
+  background: rgba(223, 192, 132, 0.12);
 }
 
 .nav-hamburger span {
@@ -301,14 +313,37 @@ button, input, select {
   align-items: center;
   gap: 22px;
   color: rgba(255, 255, 255, 0.86);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.desktop-links a {
+  position: relative;
+  padding: 4px 0;
+  transition: color 0.2s ease;
+}
+
+.desktop-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--gold-400);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.22s ease;
 }
 
 .desktop-links a:hover {
   color: var(--gold-400);
+}
+
+.desktop-links a:hover::after {
+  transform: scaleX(1);
 }
 
 .center-brand {
@@ -475,6 +510,37 @@ button, input, select {
   background: var(--gold-400);
   border-color: var(--gold-400);
   color: var(--navy-950);
+}
+
+.hero-scroll-cue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.hsc-line {
+  display: block;
+  width: 1px;
+  height: 22px;
+  background: linear-gradient(180deg, var(--gold-400), rgba(223, 192, 132, 0));
+  animation: scrollCuePulse 2s ease-in-out infinite;
+}
+
+@keyframes scrollCuePulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(5px);
+  }
 }
 
 .hero-svd-dots {
@@ -706,8 +772,19 @@ button, input, select {
 }
 
 .flow-step-pill.is-cta {
-  background: rgba(223, 192, 132, 0.12);
-  border-color: rgba(223, 192, 132, 0.35);
+  background: rgba(223, 192, 132, 0.08);
+  border-color: rgba(223, 192, 132, 0.26);
+}
+
+.flow-step-pill.is-active {
+  background: rgba(223, 192, 132, 0.14);
+  border-color: rgba(223, 192, 132, 0.6);
+}
+
+.flow-step-pill.is-active .fsp-num {
+  background: var(--gold-400);
+  color: var(--navy-950);
+  border-color: var(--gold-400);
 }
 
 .fsp-num {
@@ -772,7 +849,7 @@ button, input, select {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .charter-white-card {
@@ -782,16 +859,20 @@ button, input, select {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: 100%;
   border: 2px solid transparent;
-  transition: transform 0.25s ease, border-color 0.25s ease;
+  box-shadow: 0 18px 40px rgba(2, 12, 22, 0.24);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .charter-white-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-4px);
+  box-shadow: 0 24px 52px rgba(2, 12, 22, 0.34);
 }
 
 .charter-white-card.is-selected {
   border-color: var(--gold-400);
+  box-shadow: 0 22px 52px rgba(2, 12, 22, 0.36), 0 0 0 1px rgba(223, 192, 132, 0.35);
 }
 
 .cw-media {
@@ -804,6 +885,11 @@ button, input, select {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.55s ease;
+}
+
+.charter-white-card:hover .cw-media img {
+  transform: scale(1.045);
 }
 
 .cw-pill {
@@ -1232,14 +1318,32 @@ button, input, select {
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+  position: relative;
   transition: all 0.2s ease;
+}
+
+.slot-select-btn:hover {
+  border-color: var(--navy-950);
+  transform: translateY(-1px);
 }
 
 .slot-select-btn.active {
   background: var(--navy-950);
   color: var(--white);
   border-color: var(--navy-950);
+  box-shadow: 0 10px 24px rgba(4, 16, 27, 0.22);
+}
+
+.ss-active-badge {
+  position: absolute;
+  top: 13px;
+  right: 14px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-400);
 }
 
 .ss-time {
@@ -1368,18 +1472,62 @@ button, input, select {
 
 .pin-card.pin-photo-only {
   break-inside: avoid;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   background: transparent;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-sharp);
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
 }
 
 .pin-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card);
+  transform: translateY(-3px);
+  border-color: rgba(223, 192, 132, 0.55);
+  box-shadow: 0 18px 40px rgba(2, 12, 22, 0.4);
+}
+
+.pin-caption-hover {
+  position: absolute;
+  inset: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  background: linear-gradient(180deg, rgba(4, 16, 27, 0) 35%, rgba(4, 16, 27, 0.88) 100%);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.pin-card:hover .pin-caption-hover {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.pin-caption-hover span {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-400);
+}
+
+.pin-caption-hover strong {
+  font-size: 0.88rem;
+  color: var(--white);
+  line-height: 1.25;
+}
+
+.pin-caption-hover em {
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .pin-media-wrap {
@@ -1624,16 +1772,40 @@ button, input, select {
 
 .bss-chip {
   text-align: left;
-  padding: 8px 10px;
+  padding: 9px 11px;
   background: var(--canvas-soft);
   border: 1px solid var(--line-light);
   border-radius: var(--radius-sharp);
   cursor: pointer;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .bss-chip:hover {
-  border-color: var(--navy-950);
+  border-color: var(--gold-500);
+  background: #fbf8f1;
+}
+
+.bss-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.bss-top em {
+  font-style: normal;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+  opacity: 0.7;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.bss-chip:hover .bss-top em {
+  opacity: 1;
+  color: var(--navy-950);
 }
 
 .bss-chip span {
@@ -1894,7 +2066,9 @@ button, input, select {
 
 /* Boarding Pass & Clean Message Preview */
 .wa-pass-col {
-  background: var(--navy-950);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(223, 192, 132, 0.14) 0%, rgba(223, 192, 132, 0) 48%),
+    var(--navy-950);
   color: var(--white);
   padding: 26px 24px;
   border-left: 1px solid rgba(223, 192, 132, 0.22);
@@ -2076,17 +2250,53 @@ button, input, select {
 
 /* 9. LOCATION & FOOTER */
 .location-band {
-  background: rgba(5, 22, 34, 0.78);
+  background: rgba(5, 22, 34, 0.72);
   backdrop-filter: blur(12px);
   color: var(--white);
   padding: 64px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.location-glass-shell {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(223, 192, 132, 0.08) 0%, transparent 45%),
+    rgba(4, 16, 27, 0.68);
+  border: 1px solid rgba(223, 192, 132, 0.24);
+  border-radius: var(--radius-sharp);
+  padding: 32px;
+  box-shadow: var(--shadow-deep);
 }
 
 .location-card-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 28px;
+  gap: 32px;
   align-items: center;
+}
+
+.loc-quick-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.loc-fact strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: var(--gold-400);
+  line-height: 1.1;
+}
+
+.loc-fact span {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .loc-copy h2 {
@@ -2162,6 +2372,11 @@ button, input, select {
   width: 100%;
   height: 360px;
   object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.loc-image-card:hover img {
+  transform: scale(1.035);
 }
 
 .loc-floating-pin {
@@ -2262,12 +2477,26 @@ button, input, select {
   text-underline-offset: 3px;
 }
 
+.footer-contact-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+}
+
 .footer-maps-link {
   display: inline-block;
-  margin-top: 10px;
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--gold-400);
+  transition: opacity 0.2s ease;
+}
+
+.footer-maps-link:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .footer-legal {
@@ -2312,6 +2541,10 @@ button, input, select {
    sm: 520px - 767px (2 columns for Packages, Slots, Gallery, Callouts)
    md+: >= 768px (3 columns for Packages, Slots, Gallery, Bento) */
 @media (max-width: 1080px) {
+  .nav-hamburger {
+    display: flex;
+  }
+
   .desktop-links {
     display: none;
   }
@@ -2412,6 +2645,18 @@ button, input, select {
   .voyage-hero-overlay {
     padding-top: 64px;
     padding-bottom: 82px;
+  }
+
+  .hero-scroll-cue {
+    display: none;
+  }
+
+  .location-glass-shell {
+    padding: 20px 16px;
+  }
+
+  .loc-quick-facts {
+    gap: 8px;
   }
 
   .ocean-hero-minimal {

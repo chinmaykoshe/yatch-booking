@@ -271,6 +271,11 @@ export default function ScrollVoyageSection({ onGoToBooking }) {
               <span className="arrow-glyph" aria-hidden="true">›</span>
             </button>
 
+            <div className="hero-scroll-cue" aria-hidden="true">
+              <span>Scroll to Sail</span>
+              <i className="hsc-line"></i>
+            </div>
+
             <div className="hero-svd-dots" role="tablist" aria-label="Hero slide indicator">
               {heroScenes.map((scene, idx) => (
                 <button

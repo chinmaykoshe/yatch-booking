@@ -65,6 +65,11 @@ export default function MomentsGallery({ onChangeBooking, onGoToBooking }) {
             >
               <div className="pin-media-wrap">
                 <img src={item.image} alt={item.title} />
+                <div className="pin-caption-hover">
+                  <span>{item.tag}</span>
+                  <strong>{item.title}</strong>
+                  <em>Use This Setup ↗</em>
+                </div>
               </div>
             </article>
           ))}

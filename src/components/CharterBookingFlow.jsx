@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   occasions,
   packages,
@@ -23,9 +23,28 @@ export default function CharterBookingFlow({
   const [formNotice, setFormNotice] = useState('');
   const [agreedTerms, setAgreedTerms] = useState(true);
   const [showMsgPreview, setShowMsgPreview] = useState(false);
+  const [activeStep, setActiveStep] = useState('packages');
 
   const nameRef = useRef(null);
   const phoneRef = useRef(null);
+
+  // Highlight the active step in the stepper bar as the user scrolls through 01 -> 02 -> 03
+  useEffect(() => {
+    const ids = ['packages', 'slots', 'booking'];
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!els.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible?.target?.id) setActiveStep(visible.target.id);
+      },
+      { threshold: [0.25, 0.55], rootMargin: '-80px 0px -30% 0px' }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
 
   const pkg1 = packages.pkg1;
   const pkg2 = packages.pkg2;
@@ -86,7 +105,11 @@ export default function CharterBookingFlow({
       <div className="container">
         {/* Live Connected Step Progress Bar */}
         <div className="flow-stepper-bar" role="navigation" aria-label="Booking Steps">
-          <button type="button" className="flow-step-pill" onClick={() => scrollToStep('packages')}>
+          <button
+            type="button"
+            className={`flow-step-pill ${activeStep === 'packages' ? 'is-active' : ''}`}
+            onClick={() => scrollToStep('packages')}
+          >
             <span className="fsp-num">01</span>
             <div className="fsp-text">
               <span>Package & Theme</span>
@@ -96,7 +119,11 @@ export default function CharterBookingFlow({
 
           <span className="flow-step-arrow" aria-hidden="true">→</span>
 
-          <button type="button" className="flow-step-pill" onClick={() => scrollToStep('slots')}>
+          <button
+            type="button"
+            className={`flow-step-pill ${activeStep === 'slots' ? 'is-active' : ''}`}
+            onClick={() => scrollToStep('slots')}
+          >
             <span className="fsp-num">02</span>
             <div className="fsp-text">
               <span>Sail Slot</span>
@@ -106,7 +133,11 @@ export default function CharterBookingFlow({
 
           <span className="flow-step-arrow" aria-hidden="true">→</span>
 
-          <button type="button" className="flow-step-pill is-cta" onClick={onGoToBooking}>
+          <button
+            type="button"
+            className={`flow-step-pill is-cta ${activeStep === 'booking' ? 'is-active' : ''}`}
+            onClick={onGoToBooking}
+          >
             <span className="fsp-num">03</span>
             <div className="fsp-text">
               <span>WhatsApp Booking</span>
@@ -263,6 +294,7 @@ export default function CharterBookingFlow({
                           onClick={() => onChangeBooking({ slot: slot.time, slotPeriod: grp.period })}
                         >
                           <span className="ss-time">{slot.time}</span>
+                          {isActive && <span className="ss-active-badge">Selected ✓</span>}
                           {isOpen && <span className="ss-tag">{slot.tag}</span>}
                         </button>
                       );
@@ -286,15 +318,15 @@ export default function CharterBookingFlow({
               {/* Compact Live Selection Chips (No Redundant Form Controls!) */}
               <div className="booking-selection-strip">
                 <button type="button" className="bss-chip" onClick={() => scrollToStep('packages')}>
-                  <span>Package</span>
+                  <div className="bss-top"><span>Package</span><em>Edit</em></div>
                   <strong>{activePkg.shortName}{booking.champagne ? ' + Champagne' : ''}</strong>
                 </button>
                 <button type="button" className="bss-chip" onClick={() => scrollToStep('packages')}>
-                  <span>Occasion</span>
+                  <div className="bss-top"><span>Occasion</span><em>Edit</em></div>
                   <strong>{booking.occasion}</strong>
                 </button>
                 <button type="button" className="bss-chip" onClick={() => scrollToStep('slots')}>
-                  <span>Slot</span>
+                  <div className="bss-top"><span>Slot</span><em>Edit</em></div>
                   <strong>{booking.slotPeriod} • {booking.slot}</strong>
                 </button>
               </div>
