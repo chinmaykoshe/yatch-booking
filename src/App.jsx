@@ -3,13 +3,9 @@ import { packages } from './data/charterData.js';
 import { formatINR } from './utils/whatsapp.js';
 import AmbientOceanBg from './components/AmbientOceanBg.jsx';
 import Navbar from './components/Navbar.jsx';
-import HeroSection from './components/HeroSection.jsx';
-import AboutAndQuickSearch from './components/AboutAndQuickSearch.jsx';
 import ScrollVoyageSection from './components/ScrollVoyageSection.jsx';
-import YachtMotionExplorer from './components/YachtMotionExplorer.jsx';
-import PackagesSection from './components/PackagesSection.jsx';
-import TimeSlotsAndGallery from './components/TimeSlotsAndGallery.jsx';
-import WhatsAppBooking from './components/WhatsAppBooking.jsx';
+import CharterBookingFlow from './components/CharterBookingFlow.jsx';
+import MomentsGallery from './components/MomentsGallery.jsx';
 import LocationFooter from './components/LocationFooter.jsx';
 
 export default function App() {
@@ -28,7 +24,6 @@ export default function App() {
     note: ''
   });
 
-  const [whatsappOverride, setWhatsappOverride] = useState('');
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -61,35 +56,17 @@ export default function App() {
       <Navbar total={total} scrolled={scrolled} onGoToBooking={handleGoToBookingForm} />
 
       <main className="site-foreground-flow">
-        <HeroSection onGoToBooking={handleGoToBookingForm} />
+        <ScrollVoyageSection onGoToBooking={handleGoToBookingForm} />
 
-        <AboutAndQuickSearch
+        <CharterBookingFlow
           booking={booking}
           onChangeBooking={handleBookingChange}
           onGoToBooking={handleGoToBookingForm}
         />
 
-        <ScrollVoyageSection />
-
-        <YachtMotionExplorer />
-
-        <PackagesSection
-          booking={booking}
+        <MomentsGallery
           onChangeBooking={handleBookingChange}
           onGoToBooking={handleGoToBookingForm}
-        />
-
-        <TimeSlotsAndGallery
-          booking={booking}
-          onChangeBooking={handleBookingChange}
-          onGoToBooking={handleGoToBookingForm}
-        />
-
-        <WhatsAppBooking
-          booking={booking}
-          onChangeBooking={handleBookingChange}
-          whatsappOverride={whatsappOverride}
-          onChangeWhatsappOverride={setWhatsappOverride}
         />
 
         <LocationFooter onGoToBooking={handleGoToBookingForm} />

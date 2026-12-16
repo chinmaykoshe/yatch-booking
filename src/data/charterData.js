@@ -25,14 +25,14 @@ export const heroScenes = [
   {
     id: 1,
     label: 'Private Charter',
-    kicker: '2–6 GUESTS • PRIVATE 2-HR RIDE',
+    kicker: 'PRIVATE 2-HR CHARTER • 2–6 GUESTS',
     title: 'CELEBRATE'
   },
   {
     id: 2,
     label: 'Sunset & Twilight',
     kicker: 'OPPOSITE TAJ HOTEL • MUMBAI',
-    title: 'HORIZON'
+    title: 'TWILIGHT'
   }
 ];
 
@@ -46,7 +46,7 @@ export const voyageStages = [
     distance: '0.0 NM',
     speed: '4.5 kt',
     heading: '215° SW',
-    image: './assets/voyage/frame-1-departure.jpg'
+    image: './assets/voyage-sailing/frame-001.jpg'
   },
   {
     id: 1,
@@ -57,7 +57,7 @@ export const voyageStages = [
     distance: '1.1 NM',
     speed: '8.2 kt',
     heading: '238° WSW',
-    image: './assets/voyage/frame-2-cruising.jpg'
+    image: './assets/voyage-sailing/frame-040.jpg'
   },
   {
     id: 2,
@@ -68,7 +68,7 @@ export const voyageStages = [
     distance: '1.9 NM',
     speed: '5.8 kt',
     heading: '190° S',
-    image: './assets/voyage/frame-3-golden-hour.jpg'
+    image: './assets/voyage-sailing/frame-056.jpg'
   },
   {
     id: 3,
@@ -79,64 +79,7 @@ export const voyageStages = [
     distance: '2.6 NM',
     speed: '6.0 kt',
     heading: '042° NE',
-    image: './assets/voyage/frame-4-twilight-taj.jpg'
-  }
-];
-
-export const hotspots = [
-  {
-    id: 0,
-    icon: 'bow',
-    title: 'Bow Skyline',
-    copy: 'Open-air bow facing Taj Hotel & Gateway.',
-    pinPos: { top: '21%', left: '50%' },
-    tiltX: 7,
-    tiltY: 0
-  },
-  {
-    id: 1,
-    icon: 'decor',
-    title: 'Decor & Roses',
-    copy: 'Foil balloons, drapes & roses styled onboard.',
-    pinPos: { top: '41%', left: '37%' },
-    tiltX: 3,
-    tiltY: -9
-  },
-  {
-    id: 2,
-    icon: 'snacks',
-    title: 'Snacks Tray',
-    copy: 'Drinking water, chips & Dark Fantasy tray.',
-    pinPos: { top: '57%', left: '46%' },
-    tiltX: -2,
-    tiltY: -6
-  },
-  {
-    id: 3,
-    icon: 'toast',
-    title: 'Cake & Toast',
-    copy: 'Cake in Pkg 2; add Fruit Champagne for ₹500/-.',
-    pinPos: { top: '58%', left: '58%' },
-    tiltX: -2,
-    tiltY: 8
-  },
-  {
-    id: 4,
-    icon: 'audio',
-    title: 'Speaker',
-    copy: 'Bluetooth speaker ready for your playlist.',
-    pinPos: { top: '69%', left: '56%' },
-    tiltX: -5,
-    tiltY: 7
-  },
-  {
-    id: 5,
-    icon: 'crew',
-    title: 'Private Crew',
-    copy: 'Licensed skipper • 2 hours for 2–6 guests.',
-    pinPos: { top: '81%', left: '50%' },
-    tiltX: -8,
-    tiltY: 0
+    image: './assets/voyage-sailing/frame-080.jpg'
   }
 ];
 
@@ -260,7 +203,7 @@ export const galleryItems = [
     tall: false,
     tag: 'AI Waterfront View',
     title: 'Twilight Sail Opposite Gateway & Taj',
-    image: './assets/voyage/frame-4-twilight-taj.jpg'
+    image: './assets/voyage-sailing/frame-080.jpg'
   },
   {
     id: 'g7',

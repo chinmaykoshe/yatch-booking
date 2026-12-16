@@ -62,7 +62,7 @@ export default function LocationFooter({ onGoToBooking }) {
 
           <div className="loc-image-card">
             <img
-              src="./assets/voyage/frame-4-twilight-taj.jpg"
+              src="./assets/voyage-sailing/frame-080.jpg"
               alt="Private yacht sailing opposite Taj Mahal Palace and Gateway of India at twilight"
             />
             <div className="loc-floating-pin">

@@ -1,63 +1,48 @@
 import { useState, useEffect, useRef } from 'react';
-import * as THREE from 'three';
-import {
-  createEnvironmentTexture,
-  createSailingYacht,
-  getFoamTexture,
-  getOceanColorTexture,
-  getOceanNormalTexture,
-  getSkyDomeTexture
-} from '../utils/yacht3d.js';
+import { heroScenes } from '../data/charterData.js';
 
-const VOYAGE_PHASES = [
-  {
-    id: 0,
-    step: '01 / 03',
-    badge: 'PHASE 01 — TOP-DOWN ASCENT',
-    title: 'Ascending Straight North Into Open Sea',
-    desc: 'Overhead aerial view as your yacht cuts upward through deep turquoise swells from Jetty No. 5.',
-    dist: '0.4 NM',
-    spd: '6.8 kt',
-    cam: 'TOP-DOWN ↑'
-  },
-  {
-    id: 1,
-    step: '02 / 03',
-    badge: 'PHASE 02 — SIDE BEAM ENTRY',
-    title: 'Gliding Across the Golden Horizon',
-    desc: 'The camera orbits down to waterline level as the yacht sweeps across the sea from right to left.',
-    dist: '1.5 NM',
-    spd: '8.4 kt',
-    cam: '← SIDE BEAM'
-  },
-  {
-    id: 2,
-    step: '03 / 03',
-    badge: 'PHASE 03 — BOW FRONT FACE',
-    title: 'Arriving Head-On Beneath Twilight Lights',
-    desc: 'Sweep around to meet the V-bow head-on as warm deck celebration lights glow into harbour dusk.',
-    dist: '2.6 NM',
-    spd: '5.5 kt',
-    cam: 'BOW FRONT ↓'
-  }
+const TOTAL_FRAMES = 80;
+const HERO_LOOP_COUNT = 17; // Frames 001..017 are pure top-down aerial bow (before dissolve)
+
+const VOYAGE_TITLES = [
+  'Out Into Open Emerald Waters',
+  'Golden Hour Across the Arabian Sea',
+  'Twilight Beneath the Taj & Gateway'
 ];
 
-export default function ScrollVoyageSection() {
+function getFrameUrl(index) {
+  const num = String(index + 1).padStart(3, '0');
+  return `./assets/voyage-sailing/frame-${num}.jpg`;
+}
+
+export default function ScrollVoyageSection({ onGoToBooking }) {
   const trackRef = useRef(null);
-  const canvasHostRef = useRef(null);
+  const canvasRef = useRef(null);
+  const framesRef = useRef(new Array(TOTAL_FRAMES).fill(null));
   const progressRef = useRef(0);
+  const smoothProgressRef = useRef(0);
+  const lastDrawnIdxRef = useRef(-1);
+  const lastDrawnBlendRef = useRef(-1);
 
   const [progress, setProgress] = useState(0);
-  const [autoPlay, setAutoPlay] = useState(false);
-  const [showNotes, setShowNotes] = useState(false);
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const current = heroScenes[sceneIndex];
 
   progressRef.current = progress;
 
-  // Scroll maps 360vh runway -> 0..1 continuous progress
+  // Cycle editorial hero lockup titles while in hero view
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSceneIndex((i) => (i + 1) % heroScenes.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Scroll maps runway -> 0..1 continuous progress
   useEffect(() => {
     let rafId = null;
     const onScroll = () => {
-      if (autoPlay || !trackRef.current) return;
+      if (!trackRef.current) return;
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
         const rect = trackRef.current.getBoundingClientRect();
@@ -73,160 +58,97 @@ export default function ScrollVoyageSection() {
       window.removeEventListener('scroll', onScroll);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [autoPlay]);
+  }, []);
 
-  // Auto-play voyage film loop
+  // Preload all 75 frames (first 15 prioritized for instant hero boomerang) & render canvas loop
   useEffect(() => {
-    if (!autoPlay) return;
-    let last = performance.now();
-    let rafId;
-    const tick = (now) => {
-      const dt = (now - last) * 0.001;
-      last = now;
-      setProgress((p) => {
-        const next = p + dt * 0.095;
-        return next >= 1 ? 0 : next;
-      });
-      rafId = requestAnimationFrame(tick);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const getLoadedFrame = (idx) => {
+      const imgs = framesRef.current;
+      let img = imgs[idx];
+      if (!img || !img.complete || img.naturalWidth === 0) {
+        for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
+          const prev = imgs[idx - offset];
+          if (prev && prev.complete && prev.naturalWidth > 0) {
+            img = prev;
+            break;
+          }
+          const next = imgs[idx + offset];
+          if (next && next.complete && next.naturalWidth > 0) {
+            img = next;
+            break;
+          }
+        }
+      }
+      return img && img.complete && img.naturalWidth > 0 ? img : null;
     };
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [autoPlay]);
 
-  // Real-time Three.js 3-Phase Ocean & Camera Choreography
-  useEffect(() => {
-    const host = canvasHostRef.current;
-    if (!host) return;
+    const drawCoverImage = (img, alpha = 1) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = canvas.clientWidth || window.innerWidth;
+      const ch = canvas.clientHeight || window.innerHeight;
+      const targetW = Math.round(cw * dpr);
+      const targetH = Math.round(ch * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
 
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true });
-    } catch {
-      return;
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      const scale = Math.max(targetW / iw, targetH / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = (targetW - dw) * 0.5;
+      const dy = (targetH - dh) * 0.5;
+
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.globalAlpha = 1;
+    };
+
+    const drawCoverFrame = (idx, nextIdx = -1, blend = 0) => {
+      const img = getLoadedFrame(idx);
+      if (!img) return;
+      drawCoverImage(img, 1);
+      if (nextIdx >= 0 && blend > 0.01) {
+        const nextImg = getLoadedFrame(nextIdx);
+        if (nextImg && nextImg !== img) {
+          drawCoverImage(nextImg, blend);
+        }
+      }
+      lastDrawnIdxRef.current = idx;
+    };
+
+    const loadFrame = (idx, onReady) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        framesRef.current[idx] = img;
+        if (onReady) onReady(idx);
+      };
+      img.src = getFrameUrl(idx);
+    };
+
+    // Priority batch: frames 0..14 for the hero loop
+    for (let i = 0; i < HERO_LOOP_COUNT; i++) {
+      loadFrame(i, (loadedIdx) => {
+        if (loadedIdx === 0 && lastDrawnIdxRef.current === -1) {
+          drawCoverFrame(0);
+        }
+      });
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    renderer.setSize(host.clientWidth || 1280, host.clientHeight || 720);
-    renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    host.innerHTML = '';
-    host.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    const fogColor = new THREE.Color(0x7aa4b5);
-    scene.background = fogColor.clone();
-    scene.fog = new THREE.FogExp2(0x7aa4b5, 0.0155);
-    scene.environment = createEnvironmentTexture(renderer, 'sea');
-
-    const camera = new THREE.PerspectiveCamera(42, (host.clientWidth || 1280) / (host.clientHeight || 720), 0.1, 240);
-
-    // Photorealistic Multi-Source Sunlight & Sky Bounce
-    const hemi = new THREE.HemisphereLight(0xe4f5ff, 0x093542, 0.92);
-    scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff1d6, 1.9);
-    sun.position.set(22, 24, 18);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.near = 2;
-    sun.shadow.camera.far = 90;
-    sun.shadow.camera.left = -16;
-    sun.shadow.camera.right = 16;
-    sun.shadow.camera.top = 16;
-    sun.shadow.camera.bottom = -16;
-    scene.add(sun);
-
-    // Atmospheric Painted Horizon Sky Dome (seamless mist & sunlight transition)
-    const skyGeo = new THREE.SphereGeometry(145, 24, 16);
-    const skyMat = new THREE.MeshBasicMaterial({
-      map: getSkyDomeTexture(),
-      color: 0xffffff,
-      side: THREE.BackSide,
-      fog: false
-    });
-    const skyDome = new THREE.Mesh(skyGeo, skyMat);
-    scene.add(skyDome);
-
-    // Organic Multi-Octave fBm Coastal Sea Surface (Zero Repeating Checkerboard Grid!)
-    const oceanNormalTex = getOceanNormalTexture();
-    const oceanColorTex = getOceanColorTexture();
-    const oceanGeo = new THREE.PlaneGeometry(210, 210, 56, 56);
-    oceanGeo.rotateX(-Math.PI / 2);
-    const basePos = Float32Array.from(oceanGeo.attributes.position.array);
-    const oceanMat = new THREE.MeshStandardMaterial({
-      map: oceanColorTex,
-      color: 0x0d5c6e,
-      normalMap: oceanNormalTex,
-      normalScale: new THREE.Vector2(0.58, 0.58),
-      roughness: 0.25,
-      metalness: 0.15,
-      envMapIntensity: 0.95,
-      flatShading: false
-    });
-    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
-    oceanMesh.receiveShadow = true;
-    scene.add(oceanMesh);
-
-    // 3D Sailing Yacht moving through the textured water
-    const yacht = createSailingYacht({
-      withSailsOpen: true,
-      withCelebrationLights: true
-    });
-    scene.add(yacht);
-
-    // Organic Lacy Seafoam Plume Particles along Hull & Stern Wake (No Flat White Circles!)
-    const foamTex = getFoamTexture();
-    const wakeCount = 96;
-    const wakeGroup = new THREE.Group();
-    const wakeGeo = new THREE.PlaneGeometry(1.15, 1.15);
-    wakeGeo.rotateX(-Math.PI / 2);
-    const wakeItems = [];
-    for (let i = 0; i < wakeCount; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        map: foamTex,
-        color: 0xf4fcff,
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false
-      });
-      const mesh = new THREE.Mesh(wakeGeo, mat);
-      const frac = i / wakeCount;
-      const side = i % 3 === 0 ? -1 : i % 3 === 1 ? 1 : 0;
-      wakeItems.push({ mesh, frac, side, jitter: Math.sin(i * 3.7) * 0.42, rot: i * 1.1 });
-      wakeGroup.add(mesh);
-    }
-    yacht.add(wakeGroup);
-
-    const smoothstep = (a, b, x) => {
-      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-      return t * t * (3 - 2 * t);
-    };
-    const lerp = (a, b, t) => a + (b - a) * t;
-
-    const onResize = () => {
-      if (!host) return;
-      const w = host.clientWidth || 1280;
-      const h = host.clientHeight || 720;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    };
-    window.addEventListener('resize', onResize);
-
-    const colorDayBg = new THREE.Color(0x6995a6);
-    const colorDaySky = new THREE.Color(0xcce4ee);
-    const colorDayWater = new THREE.Color(0x0d5c6e);
-    const colorSunsetBg = new THREE.Color(0xb88f78);
-    const colorSunsetSky = new THREE.Color(0xf6cba8);
-    const colorSunsetWater = new THREE.Color(0x164a58);
-    const colorDuskBg = new THREE.Color(0x0d1f3a);
-    const colorDuskSky = new THREE.Color(0x2d4872);
-    const colorDuskWater = new THREE.Color(0x09243d);
-    const tmpBg = new THREE.Color();
-    const tmpSky = new THREE.Color();
-    const tmpWater = new THREE.Color();
+    // Remaining scroll voyage frames 15..74
+    const restTimer = setTimeout(() => {
+      for (let i = HERO_LOOP_COUNT; i < TOTAL_FRAMES; i++) {
+        loadFrame(i);
+      }
+    }, 120);
 
     let isVisible = true;
     const io = new IntersectionObserver((entries) => {
@@ -234,209 +156,132 @@ export default function ScrollVoyageSection() {
     }, { rootMargin: '200px' });
     if (trackRef.current) io.observe(trackRef.current);
 
+    const onResize = () => {
+      if (lastDrawnIdxRef.current >= 0) {
+        drawCoverFrame(lastDrawnIdxRef.current);
+      }
+    };
+    window.addEventListener('resize', onResize);
+
+    // Gentle ocean pace (~6.25 FPS, ~2.7s per 17-frame hero loop) with smooth cross-fading
+    const frameIntervalMs = 160;
+    const scrollDamping = 0.065; // Cinematic inertia so scroll transitions glide slowly
     let rafId;
     const t0 = performance.now();
 
-    const animate = (now) => {
-      rafId = requestAnimationFrame(animate);
+    const tick = (now) => {
+      rafId = requestAnimationFrame(tick);
       if (!isVisible) return;
-      const elapsed = (now - t0) * 0.001;
-      const p = progressRef.current;
 
-      // Animate 3D Ocean Swells + Micro-Ripple Normal & Color Scroll
-      oceanNormalTex.offset.y = -(elapsed * 0.032 + p * 0.65);
-      oceanNormalTex.offset.x = Math.sin(elapsed * 0.14) * 0.04;
-      oceanColorTex.offset.copy(oceanNormalTex.offset);
-      const posArr = oceanGeo.attributes.position.array;
-      const waveScroll = p * 26 + elapsed * 1.15;
-      for (let i = 0; i < posArr.length; i += 3) {
-        const bx = basePos[i];
-        const bz = basePos[i + 2];
-        posArr[i + 1] =
-          Math.sin(bx * 0.24 + waveScroll * 0.7) * 0.2 +
-          Math.cos(bz * 0.2 + waveScroll * 0.95) * 0.22;
-      }
-      oceanGeo.attributes.position.needsUpdate = true;
-      oceanGeo.computeVertexNormals();
+      const targetP = progressRef.current;
+      const prevSmooth = smoothProgressRef.current;
+      const diff = targetP - prevSmooth;
+      const p = Math.abs(diff) < 0.0004 ? targetP : prevSmooth + diff * scrollDamping;
+      smoothProgressRef.current = p;
 
-      // Animate organic lacy stern & flank V-wake foam streaming backward
-      wakeItems.forEach((w) => {
-        const animF = (w.frac + elapsed * 0.62) % 1;
-        const distBack = 3.8 + animF * 13.5;
-        const spread = w.side === 0 ? w.jitter * (1 + animF * 1.4) : w.side * (1.1 + animF * 3.8) + w.jitter * 0.4;
-        w.mesh.position.set(spread, 0.1, -distBack);
-        w.mesh.rotation.y = w.rot + elapsed * 0.25;
-        const s = 0.75 + animF * 2.1;
-        w.mesh.scale.set(s, s, s);
-        w.mesh.material.opacity = (1 - animF) * 0.58;
-      });
-
-      // Gentle buoyant hull roll & pitch on waves
-      yacht.position.set(0, Math.sin(elapsed * 1.6) * 0.09, 0);
-      yacht.rotation.z = Math.sin(elapsed * 1.25) * 0.032;
-      yacht.rotation.x = Math.cos(elapsed * 1.45) * 0.018;
-
-      // --- 3-PHASE CHOREOGRAPHED CAMERA & BOAT MOTION ---
-      // Phase 1 (0.00 -> 0.34): Top-Down Aerial, Boat moves UP (^ / |)
-      // Phase 2 (0.34 -> 0.70): Orbit down to Side Profile, Boat enters & glides Right -> Left (<-- boat --)
-      // Phase 3 (0.70 -> 1.00): Orbit ahead to Front Bow Face, Boat sails head-on (| \/ boat front face)
-      const tToSide = smoothstep(0.28, 0.44, p);
-      const tToFront = smoothstep(0.64, 0.80, p);
-
-      const p1Local = Math.min(1, p / 0.34);
-      const p2Local = Math.max(0, Math.min(1, (p - 0.34) / 0.36));
-      const p3Local = Math.max(0, Math.min(1, (p - 0.70) / 0.30));
-
-      const lookX_p1 = 0;
-      const lookZ_p1 = lerp(-3.6, 3.6, p1Local);
-      const lookY_p1 = 0.6;
-
-      const lookX_p2 = 0;
-      const lookZ_p2 = lerp(6.8, -5.0, p2Local);
-      const lookY_p2 = 2.6;
-
-      const lookX_p3 = 0;
-      const lookZ_p3 = lerp(2.2, 0.4, p3Local);
-      const lookY_p3 = 2.2;
-
-      const lookX = lerp(lerp(lookX_p1, lookX_p2, tToSide), lookX_p3, tToFront);
-      const lookY = lerp(lerp(lookY_p1, lookY_p2, tToSide), lookY_p3, tToFront);
-      const lookZ = lerp(lerp(lookZ_p1, lookZ_p2, tToSide), lookZ_p3, tToFront);
-
-      const cam1 = { x: 0.01, y: 24.5, z: lookZ_p1 - 0.25 };
-      const cam2 = { x: 18.5, y: 3.1, z: lookZ_p2 * 0.35 };
-      const cam3 = { x: 0.0, y: 2.8, z: lerp(22.0, 12.6, p3Local) };
-
-      const cx = lerp(lerp(cam1.x, cam2.x, tToSide), cam3.x, tToFront);
-      const cy = lerp(lerp(cam1.y, cam2.y, tToSide), cam3.y, tToFront);
-      const cz = lerp(lerp(cam1.z, cam2.z, tToSide), cam3.z, tToFront);
-
-      camera.position.set(cx, cy, cz);
-
-      const upY = smoothstep(0.26, 0.42, p);
-      const upZ = 1 - upY;
-      camera.up.set(0, Math.max(0.001, upY), upZ).normalize();
-      camera.lookAt(lookX, lookY, lookZ);
-
-      // Atmospheric lighting evolution (Morning Haze -> Golden Hour Sunset -> Twilight Indigo)
-      if (p < 0.62) {
-        const k = smoothstep(0.28, 0.62, p);
-        tmpBg.copy(colorDayBg).lerp(colorSunsetBg, k);
-        tmpSky.copy(colorDaySky).lerp(colorSunsetSky, k);
-        tmpWater.copy(colorDayWater).lerp(colorSunsetWater, k);
-        sun.color.setHex(0xfff1d6).lerp(new THREE.Color(0xffb463), k);
-        sun.position.set(lerp(22, -16, k), lerp(24, 9, k), lerp(18, -26, k));
-        sun.intensity = 1.9;
+      if (p <= 0.015 && targetP <= 0.015) {
+        if (reducedMotion) {
+          if (lastDrawnIdxRef.current !== 0) {
+            drawCoverFrame(0);
+            lastDrawnBlendRef.current = 0;
+          }
+        } else {
+          const exactFrame = ((now - t0) / frameIntervalMs) % HERO_LOOP_COUNT;
+          const idx = Math.floor(exactFrame);
+          const nextIdx = (idx + 1) % HERO_LOOP_COUNT;
+          const blend = exactFrame - idx;
+          drawCoverFrame(idx, nextIdx, blend);
+          lastDrawnBlendRef.current = blend;
+        }
       } else {
-        const k = smoothstep(0.62, 0.92, p);
-        tmpBg.copy(colorSunsetBg).lerp(colorDuskBg, k);
-        tmpSky.copy(colorSunsetSky).lerp(colorDuskSky, k);
-        tmpWater.copy(colorSunsetWater).lerp(colorDuskWater, k);
-        sun.color.setHex(0xffb463).lerp(new THREE.Color(0x6e95d8), k);
-        sun.intensity = lerp(1.9, 0.95, k);
-      }
-      scene.background.copy(tmpBg);
-      scene.fog.color.copy(tmpBg);
-      skyDome.material.color.copy(tmpSky);
-      oceanMat.color.copy(tmpWater);
-
-      // Turn on warm celebration deck fairy lights during Phase 3 twilight bow arrival!
-      const cGroup = yacht.userData.celebrationGroup;
-      if (cGroup) {
-        const glow = smoothstep(0.66, 0.84, p);
-        cGroup.visible = glow > 0.05;
-        if (cGroup.userData.deckLight) {
-          cGroup.userData.deckLight.intensity = glow * 2.2;
+        const t = Math.min(1, Math.max(0, (p - 0.015) / (1 - 0.015)));
+        const exactScrollFrame = (HERO_LOOP_COUNT - 1) + t * (TOTAL_FRAMES - HERO_LOOP_COUNT);
+        const idx = Math.min(TOTAL_FRAMES - 1, Math.floor(exactScrollFrame));
+        const nextIdx = Math.min(TOTAL_FRAMES - 1, idx + 1);
+        const blend = exactScrollFrame - idx;
+        if (
+          idx !== lastDrawnIdxRef.current ||
+          Math.abs(blend - lastDrawnBlendRef.current) > 0.02
+        ) {
+          drawCoverFrame(idx, nextIdx, blend);
+          lastDrawnBlendRef.current = blend;
         }
       }
-
-      renderer.render(scene, camera);
     };
 
-    rafId = requestAnimationFrame(animate);
+    rafId = requestAnimationFrame(tick);
 
     return () => {
+      clearTimeout(restTimer);
       io.disconnect();
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
-      renderer.dispose();
     };
   }, []);
 
-  const phaseIdx = progress < 0.34 ? 0 : progress < 0.70 ? 1 : 2;
-  const activePhase = VOYAGE_PHASES[phaseIdx];
+  const heroFade = Math.max(0, 1 - progress / 0.14);
+  const heroShiftY = -Math.min(1, progress / 0.16) * 28;
+  const storyFade = progress <= 0.16 ? 0 : Math.min(1, (progress - 0.16) / 0.12);
+  const stageIdx = progress < 0.25 ? 0 : progress < 0.72 ? 1 : 2;
 
   return (
-    <section id="voyage-cinema" className="voyage-runway" ref={trackRef}>
+    <section id="hero" className="voyage-runway" ref={trackRef}>
+      <div id="voyage-cinema" className="voyage-anchor" aria-hidden="true"></div>
+
       <div className="voyage-sticky-stage">
-        {/* Real-Time 3D Multi-Camera Voyage Canvas */}
-        <div ref={canvasHostRef} className="voyage-seq-canvas" aria-label="3D multi-camera scroll yacht animation"></div>
+        <canvas
+          ref={canvasRef}
+          className="voyage-seq-canvas"
+          aria-label="Sea Wave Sailing Club yacht sailing voyage"
+        ></canvas>
         <div className="voyage-scrim-overlay" aria-hidden="true"></div>
 
-        {/* Uncluttered Stage Overlay HUD */}
-        <div className="container voyage-hud-layout">
-          <div className="voyage-top-wrap">
-            <div className="voyage-top-hud">
-              <div className="voyage-chapter-badge">
-                <strong>{activePhase.step} • {activePhase.cam}</strong>
-              </div>
+        {/* Clean Scroll Voyage Stage Title Only (Appears as hero fades out on scroll) */}
+        {storyFade > 0.02 && (
+          <div
+            className="container voyage-story-overlay"
+            style={{ opacity: storyFade }}
+            aria-hidden={storyFade < 0.2}
+          >
+            <h2 key={stageIdx} className="voyage-stage-title">
+              {VOYAGE_TITLES[stageIdx]}
+            </h2>
+          </div>
+        )}
 
-              <button
-                type="button"
-                className={`voyage-play-btn ${autoPlay ? 'is-playing' : ''}`}
-                onClick={() => setAutoPlay((v) => !v)}
-              >
-                <span>{autoPlay ? 'Pause' : 'Play ›'}</span>
-              </button>
-            </div>
-
-            <div className="voyage-center-story">
-              <h2 className="voyage-stage-title">{activePhase.title}</h2>
-              <button
-                type="button"
-                className={`arrow-disclosure-btn dark ${showNotes ? 'is-open' : ''}`}
-                aria-expanded={showNotes}
-                onClick={() => setShowNotes((v) => !v)}
-              >
-                <span>Route Note</span>
-                <span className="chev-glyph" aria-hidden="true">›</span>
-              </button>
-              {showNotes && <p className="voyage-stage-desc">{activePhase.desc}</p>}
+        {/* Clean Minimalist Hero Text Only (Fades out smoothly on scroll) */}
+        <div
+          className="voyage-hero-overlay"
+          style={{
+            opacity: heroFade,
+            transform: `translate3d(0, ${heroShiftY.toFixed(1)}px, 0)`,
+            pointerEvents: heroFade > 0.08 ? 'auto' : 'none'
+          }}
+        >
+          <div className="container ocean-hero-minimal">
+            <div className="hero-svd-stack">
+              <span className="hero-svd-kicker">{current.kicker}</span>
+              <h1 className="hero-svd-title">{current.title}</h1>
             </div>
           </div>
 
-          <div className="voyage-bottom-scrubber">
-            <div className="voyage-milestones voyage-milestones-3">
-              {VOYAGE_PHASES.map((ph, idx) => (
-                <button
-                  key={ph.id}
-                  type="button"
-                  className={`milestone-btn ${idx === phaseIdx ? 'active' : ''}`}
-                  onClick={() => {
-                    setAutoPlay(false);
-                    setProgress(idx === 0 ? 0.14 : idx === 1 ? 0.52 : 0.88);
-                  }}
-                >
-                  <span className="m-step">{ph.step}</span>
-                  <span className="m-label">{ph.cam}</span>
-                </button>
-              ))}
-            </div>
+          <div className="container ocean-hero-footer">
+            <button type="button" className="hero-micro-cta" onClick={onGoToBooking}>
+              <span>Reserve From ₹3,500</span>
+              <span className="arrow-glyph" aria-hidden="true">›</span>
+            </button>
 
-            <div className="voyage-slider-wrap">
-              <label htmlFor="voyageScrubber" className="sr-only">Scrub 3D Yacht Voyage Camera</label>
-              <input
-                id="voyageScrubber"
-                type="range"
-                min="0"
-                max="100"
-                value={Math.round(progress * 100)}
-                onChange={(e) => {
-                  setAutoPlay(false);
-                  setProgress(Number(e.target.value) / 100);
-                }}
-              />
-              <span className="scrub-percent">{Math.round(progress * 100)}% Voyage</span>
+            <div className="hero-svd-dots" role="tablist" aria-label="Hero slide indicator">
+              {heroScenes.map((scene, idx) => (
+                <button
+                  key={scene.id}
+                  type="button"
+                  className={`svd-dot ${idx === sceneIndex ? 'active' : ''}`}
+                  onClick={() => setSceneIndex(idx)}
+                  aria-label={scene.label}
+                  aria-selected={idx === sceneIndex}
+                ></button>
+              ))}
             </div>
           </div>
         </div>

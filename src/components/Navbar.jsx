@@ -27,9 +27,9 @@ export default function Navbar({ total, scrolled, onGoToBooking }) {
 
           <nav className="desktop-links" aria-label="Primary Navigation">
             <a href="#voyage-cinema">The Voyage</a>
-            <a href="#yacht-explorer">Deck</a>
             <a href="#packages">Packages</a>
             <a href="#slots">Slots</a>
+            <a href="#booking">Book</a>
             <a href="#gallery">Gallery</a>
           </nav>
         </div>
@@ -59,11 +59,11 @@ export default function Navbar({ total, scrolled, onGoToBooking }) {
 
       {menuOpen && (
         <div className="mobile-nav-drawer">
-          <a href="#voyage-cinema" onClick={() => setMenuOpen(false)}>01 — Scroll Voyage</a>
-          <a href="#yacht-explorer" onClick={() => setMenuOpen(false)}>02 — 3D Yacht Deck</a>
-          <a href="#packages" onClick={() => setMenuOpen(false)}>03 — Celebration Packages</a>
-          <a href="#slots" onClick={() => setMenuOpen(false)}>04 — Daily Time Slots</a>
-          <a href="#gallery" onClick={() => setMenuOpen(false)}>05 — Gallery</a>
+          <a href="#voyage-cinema" onClick={() => setMenuOpen(false)}>01 — The Voyage</a>
+          <a href="#packages" onClick={() => setMenuOpen(false)}>02 — Celebration Packages</a>
+          <a href="#slots" onClick={() => setMenuOpen(false)}>03 — Daily Time Slots</a>
+          <a href="#booking" onClick={() => setMenuOpen(false)}>04 — Guest Details & WhatsApp</a>
+          <a href="#gallery" onClick={() => setMenuOpen(false)}>05 — Moments Onboard</a>
           <a href="#location" onClick={() => setMenuOpen(false)}>06 — Jetty No. 5 & Policies</a>
           <button type="button" className="drawer-wa-btn" onClick={closeAndBook}>
             Fill Form & Book on WhatsApp
